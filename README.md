@@ -1,78 +1,83 @@
-# 🏗 Scaffold-ETH 2
+# Nexus — EIP-2535 Diamond Monorepo
 
-<h4 align="center">
-  <a href="https://docs.scaffoldeth.io">Documentation</a> |
-  <a href="https://scaffoldeth.io">Website</a>
-</h4>
+**Nexus** is a Hardhat + Next.js monorepo that implements a modular, upgradeable smart contract architecture using the **EIP-2535 Diamond Proxy pattern**. It solves the problem of monolithic smart contracts that become impossible to upgrade, audit, and extend as they grow — by splitting functionality into independent "facets" that share a single on-chain address.
 
-🧪 An open-source, up-to-date toolkit for building decentralized applications (dapps) on the Ethereum blockchain. It's designed to make it easier for developers to create and deploy smart contracts and build user interfaces that interact with those contracts.
+## The Problem
 
-⚙️ Built using NextJS, RainbowKit, Hardhat, Wagmi, and Typescript.
+Traditional smart contract development deploys one contract per feature. As a system grows, this leads to:
 
-- ✅ **Contract Hot Reload**: Your frontend auto-adapts to your smart contract as you edit it.
-- 🔥 **Burner Wallet & Local Faucet**: Quickly test your application with a burner wallet and local faucet.
-- 🔐 **Integration with Wallet Providers**: Connect to different wallet providers and interact with the Ethereum network.
+- **Contract bloat**: A single contract exceeds the 24KB size limit
+- **Upgrade risk**: Replacing a contract means migrating state and updating every external reference
+- **High gas costs**: Every feature lives in one contract, even when only one is used
+- **Poor auditability**: Hundreds of functions in one file are hard to review
 
-![Debug Contracts tab](https://github.com/scaffold-eth/scaffold-eth-2/assets/55535804/1171422a-0ce4-4203-bcd4-d2d1941d198b)
+## The Solution
 
-## Requirements
+Nexus uses the **EIP-2535 Diamond Proxy** — a single proxy contract that delegates calls to multiple "facet" contracts based on function selectors. Each facet is a focused, upgradeable module:
 
-Before you begin, you need to install the following tools:
+| Facet | Responsibility |
+|-------|---------------|
+| `StationDiamond.sol` | Diamond proxy entry point (`IDiamondCut`, `IDiamondLoupe`) |
+| `StationDAO` | Governance and DAO operations |
+| `StationTreasuryFacet` | Treasury and fund management |
+| `StationFundraisingFacet` | Fundraising campaigns |
+| `ReputationConverterFacet` | Reputation token conversion |
+| `MicroLoanRepayFacet` | Micro-loan repayment handling |
 
-- [Node (v18 LTS)](https://nodejs.org/en/download/)
-- Yarn ([v1](https://classic.yarnpkg.com/en/docs/install/) or [v2+](https://yarnpkg.com/getting-started/install))
-- [Git](https://git-scm.com/downloads)
+All facets share one on-chain address (`chainId 31337` locally) and are wired through `Safe{Wallet}` transaction builder.
 
-## Quickstart
-
-To get started with Scaffold-ETH 2, follow the steps below:
-
-1. Clone this repo & install dependencies
+## Architecture
 
 ```
-git clone https://github.com/scaffold-eth/scaffold-eth-2.git
-cd scaffold-eth-2
+nexus/
+├── packages/hardhat/     # Smart contracts, tests, deployment scripts
+├── packages/nextjs/      # Frontend dApp (React 19, Vite, TypeScript)
+├── .yarn/                # Yarn 3 PnP dependencies
+├── hardhat.config.ts     # Hardhat configuration
+├── package.json          # Monorepo root (yarn workspaces)
+└── yarn.lock
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js v18 LTS
+- Yarn v3 (`corepack enable`)
+
+### Install
+
+```bash
+git clone https://github.com/ThePowersWhoB/nexus.git
+cd nexus
 yarn install
 ```
 
-2. Run a local network in the first terminal:
+### Run a Local Chain
 
-```
-yarn chain
-```
-
-This command starts a local Ethereum network using Hardhat. The network runs on your local machine and can be used for testing and development. You can customize the network configuration in `hardhat.config.ts`.
-
-3. On a second terminal, deploy the test contract:
-
-```
-yarn deploy
+```bash
+yarn chain          # Starts local Hardhat node (chainId 31337)
 ```
 
-This command deploys a test smart contract to the local network. The contract is located in `packages/hardhat/contracts` and can be modified to suit your needs. The `yarn deploy` command uses the deploy script located in `packages/hardhat/deploy` to deploy the contract to the network. You can also customize the deploy script.
+### Deploy Contracts
 
-4. On a third terminal, start your NextJS app:
-
+```bash
+yarn deploy         # Deploys all Diamond facets to local network
+yarn verify         # Verify contracts on block explorer
 ```
-yarn start
+
+### Run the Frontend
+
+```bash
+yarn start          # Starts Next.js dev server on http://localhost:3000
 ```
 
-Visit your app on: `http://localhost:3000`. You can interact with your smart contract using the contract component or the example ui in the frontend. You can tweak the app config in `packages/nextjs/scaffold.config.ts`.
+### Run Tests
 
-Run smart contract test with `yarn hardhat:test`
+```bash
+yarn test           # Runs Hardhat test suite
+```
 
-- Edit your smart contract `YourContract.sol` in `packages/hardhat/contracts`
-- Edit your frontend in `packages/nextjs/pages`
-- Edit your deployment scripts in `packages/hardhat/deploy`
+## License
 
-## Documentation
-
-Visit our [docs](https://docs.scaffoldeth.io) to learn how to start building with Scaffold-ETH 2.
-
-To know more about its features, check out our [website](https://scaffoldeth.io).
-
-## Contributing to Scaffold-ETH 2
-
-We welcome contributions to Scaffold-ETH 2!
-
-Please see [CONTRIBUTING.MD](https://github.com/scaffold-eth/scaffold-eth-2/blob/main/CONTRIBUTING.md) for more information and guidelines for contributing to Scaffold-ETH 2.
+MIT License — Copyright (c) 2026 Bonga Ngubo. See `LICENSE` for details.
